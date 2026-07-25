@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What Can I Finally Delete?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Trirong:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Kumbh+Sans:wght@300;400;500;600;700&family=Sometype+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --a:#D9A441; --ar:217,164,65;
+  --ink:#ECE9E3; --ink2:#A9B0BA; --ink3:#79818E;
+  --plate:#12151B; --stroke:#252B35;
+}
+html,body{height:100%;background:#0A0C10;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;font-family:'Kumbh Sans',system-ui,sans-serif;
+     color:var(--ink)}
+
+/* full-bleed backdrop so the deck fills any window shape, no letterbox bars */
+#bg{position:fixed;inset:0;z-index:0;background:#0A0C10;pointer-events:none}
+#bg::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(78vw 70vh at 12% -10%, rgba(255,255,255,.055), transparent 68%)}
+#glow{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(54vw 62vh at 60% 56%, rgba(var(--ar),.08), transparent 70%);
+  transition:background .6s ease}
+#vig{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 100% at 50% 50%, transparent 52%, rgba(0,0,0,.5) 100%)}
+
+#stage{
+  position:relative;z-index:2;width:1280px;height:720px;flex:0 0 auto;
+  background:transparent;color:var(--ink);
+}
+
+/* ---------- chapter nav ---------- */
+#nav{position:absolute;left:48px;top:50%;transform:translateY(-50%);z-index:6}
+#nav::before{content:'';position:absolute;left:4px;top:22px;bottom:22px;width:1px;background:#1D232C}
+.navi{position:relative;display:flex;align-items:center;gap:15px;height:46px;cursor:pointer}
+.dia{width:9px;height:9px;border-radius:1.5px;background:#2B323C;transform:rotate(45deg);flex:0 0 9px;
+     transition:background .4s ease, box-shadow .4s ease}
+.navi.done .dia{background:#49525F}
+.navi.act .dia{background:var(--a);box-shadow:0 0 14px rgba(var(--ar),.85)}
+.navi span{font-size:12.5px;font-weight:500;letter-spacing:.03em;color:#565E6A;transition:color .4s ease;white-space:nowrap}
+.navi.done span{color:#7B838F}
+.navi.act span{color:var(--ink)}
+
+#rail{position:absolute;left:252px;top:74px;bottom:74px;width:1px;background:#161B22;z-index:5}
+#railfill{position:absolute;left:0;top:0;width:1px;background:var(--a);box-shadow:0 0 10px rgba(var(--ar),.6);
+  transition:height .45s ease, background .5s ease}
+
+#counter{position:absolute;top:34px;right:46px;z-index:6;
+  font-family:'Sometype Mono',monospace;font-size:13px;letter-spacing:.14em;color:#5E6672}
+#counter b{color:var(--ink);font-weight:500}
+
+/* ---------- slides ---------- */
+.slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .42s ease;z-index:2}
+.slide.on{opacity:1;visibility:visible;z-index:3}
+
+.head{position:absolute;left:312px;top:58px;width:904px}
+.kick{font-family:'Sometype Mono',monospace;font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;
+      color:var(--a);margin-bottom:14px}
+.tag{position:absolute;right:0;top:34px;font-family:'Sometype Mono',monospace;font-size:10.5px;
+     letter-spacing:.2em;text-transform:uppercase;color:#8B939E;
+     border:1px dashed #3A424E;border-radius:15px;padding:7px 15px 6px;white-space:nowrap}
+.tag.new{border-color:#3A424E}
+.tag.fix{color:var(--a);border-color:rgba(var(--ar),.5);background:rgba(var(--ar),.06)}
+h1{font-family:'Trirong',serif;font-weight:500;font-size:46px;line-height:1.14;letter-spacing:-.005em;color:var(--ink)}
+.sub{margin-top:12px;font-size:16px;font-weight:400;letter-spacing:.01em;color:var(--ink2)}
+
+/* ---------- figures ---------- */
+.fig{position:absolute;left:0;top:0;width:1280px;height:720px;overflow:visible}
+.fig text{font-family:'Kumbh Sans',sans-serif;fill:var(--ink)}
+.fig .m{font-family:'Sometype Mono',monospace}
+.fig .s{font-family:'Trirong',serif}
+.fig .micro{font-family:'Sometype Mono',monospace;font-size:12px;letter-spacing:.18em;fill:var(--ink3)}
+.fig .plate{fill:var(--plate);stroke:var(--stroke);stroke-width:1.3}
+.fig .plate-a{fill:rgba(var(--ar),.07);stroke:rgba(var(--ar),.62);stroke-width:1.6}
+.fig .hair{stroke:#242A34;stroke-width:1.2;fill:none}
+.fig .conn{fill:none;stroke:#39424F;stroke-width:1.6;stroke-linecap:round}
+.fig .conn-a{fill:none;stroke:var(--a);stroke-width:1.8;stroke-linecap:round}
+.fig .tip{fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fig .glow{filter:drop-shadow(0 0 14px rgba(var(--ar),.34))}
+
+/* reveal machinery */
+.fade{opacity:0;transition:opacity .5s ease}
+.fade.show{opacity:1}
+.peel{transition:opacity .55s ease, transform .55s cubic-bezier(.4,0,.2,1)}
+.peel.gone{opacity:0;transform:translateY(-30px)}
+.dimAt{transition:opacity .5s ease}
+.dimAt.dim{opacity:.22}
+.rise{transition:transform .6s cubic-bezier(.4,0,.2,1)}
+.rise.up{transform:translateY(-118px)}
+.spot{opacity:.2;transition:opacity .45s ease}
+.spot.lit{opacity:1}
+.flash{opacity:0;transition:opacity .45s ease}
+.flash.on{opacity:1}
+
+/* ---------- prompt panels ---------- */
+.pp{position:absolute;left:312px;width:904px;background:#10131A;border:1px solid #232935;
+    border-left:3px solid var(--a);border-radius:14px;padding:28px 34px 32px;
+    box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.pp .ph{font-family:'Sometype Mono',monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+        color:var(--a);padding-bottom:13px;border-bottom:1px solid #222834;margin-bottom:20px}
+.pp .pb{font-family:'Sometype Mono',monospace;color:#DCE0E7;font-size:19px;line-height:1.72;letter-spacing:-.005em}
+.pp .pb p+p{margin-top:17px}
+.hl{background:rgba(var(--ar),.19);color:#FFFFFF;padding:2px 5px;border-radius:4px;
+    box-shadow:inset 0 -2px 0 0 rgba(var(--ar),.95);
+    -webkit-box-decoration-break:clone;box-decoration-break:clone}
+.br{color:var(--a);background:rgba(var(--ar),.10);border:1px solid rgba(var(--ar),.45);
+    padding:1px 6px;border-radius:5px}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="glow"></div>
+<div id="vig"></div>
+<div id="stage">
+  <nav id="nav"></nav>
+  <div id="rail"><div id="railfill"></div></div>
+  <div id="counter"></div>
+
+  <!-- ============ 1 ============ -->
+  <section class="slide" data-ch="0">
+    <div class="head">
+      <div class="kick">The Shift</div>
+      <h1>The advice that built your setup</h1>
+    </div>
+    <svg class="fig" viewBox="0 0 1280 720">
+      <!-- plate 1 -->
+      <g>
+        <rect class="plate" x="312" y="250" width="280" height="312" rx="16"/>
+        <g class="dimAt" data-s="1">
+          <rect x="400" y="318" width="80" height="96" rx="5" fill="#171B23" stroke="#3E4756" stroke-width="1.3"/>
+          <rect x="412" y="330" width="80" height="96" rx="5" fill="#171B23" stroke="#3E4756" stroke-width="1.3"/>
+          <rect x="424" y="342" width="80" height="96" rx="5" fill="#1B2028" stroke="#454F5E" stroke-width="1.3"/>
+          <line x1="440" y1="368" x2="488" y2="368" stroke="#5B6675" stroke-width="2" stroke-linecap="round"/>
+          <line x1="440" y1="386" x2="488" y2="386" stroke="#5B6675" stroke-width="2" stroke-linecap="round"/>
+          <line x1="440" y1="404" x2="472" y2="404" stroke="#5B6675" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <text class="m" x="452" y="512" text-anchor="middle" font-size="17" letter-spacing=".14em" fill="#C6CCD4">MORE EXAMPLES</text>
+        <g class="fade" data-s="1">
+          <rect x="414" y="270" width="76" height="27" rx="13.5" fill="rgba(var(--ar),.12)" stroke="var(--a)" stroke-width="1.3"/>
+          <text class="m" x="452" y="288" text-anchor="middle" font-size="12" letter-spacing=".2em" style="fill:var(--a)">MYTH</text>
+        </g>
+      </g>
+      <!-- plate 2 -->
+      <g>
+        <rect class="plate" x="624" y="250" width="280" height="312" rx="16"/>
+        <g class="dimAt" data-s="1">
+          <rect x="704" y="322" width="120" height="116" rx="7" fill="#171B23" stroke="#454F5E" stroke-width="1.3"/>
+          <circle cx="722" cy="348" r="3" fill="#6A7482"/><line x1="736" y1="348" x2="806" y2="348" stroke="#5B6675" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="722" cy="370" r="3" fill="#6A7482"/><line x1="736" y1="370" x2="796" y2="370" stroke="#5B6675" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="722" cy="392" r="3" fill="#6A7482"/><line x1="736" y1="392" x2="806" y2="392" stroke="#5B6675" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="722" cy="414" r="3" fill="#6A7482"/><line x1="736" y1="414" x2="782" y2="414" stroke="#5B6675" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <text class="m" x="764" y="512" text-anchor="middle" font-size="17" letter-spacing=".14em" fill="#C6CCD4">MORE RULES</text>
+        <g class="fade" data-s="1">
+          <rect x="726" y="270" width="76" height="27" rx="13.5" fill="rgba(var(--ar),.12)" stroke="var(--a)" stroke-width="1.3"/>
+          <text class="m" x="764" y="288" text-anchor="middle" font-size="12" letter-spacing=".2em" style="fill:var(--a)">MYTH</text>
+        </g>
+      </g>
+      <!-- plate 3 -->
+      <g>
+        <rect class="plate" x="936" y="250" width="280" height="312" rx="16"/>
+        <g class="dimAt" data-s="1">
+          <g opacity=".38">
+            <rect x="1014" y="318" width="98" height="98" rx="9" fill="#171B23" stroke="#3B4451" stroke-width="1.3"/>
+            <line x1="1032" y1="348" x2="1094" y2="348" stroke="#5B6675" stroke-width="2" stroke-linecap="round"/>
+            <line x1="1032" y1="368" x2="1094" y2="368" stroke="#5B6675" stroke-width="2" stroke-linecap="round"/>
+            <line x1="1032" y1="388" x2="1072" y2="388" stroke="#5B6675" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <rect x="1044" y="348" width="98" height="98" rx="9" fill="#1B2028" stroke="#4A5462" stroke-width="1.3"/>
+          <line x1="1062" y1="378" x2="1124" y2="378" stroke="#6A7482" stroke-width="2" stroke-linecap="round"/>
+          <line x1="1062" y1="398" x2="1124" y2="398" stroke="#6A7482" stroke-width="2" stroke-linecap="round"/>
+          <line x1="1062" y1="418" x2="1102" y2="418" stroke="#6A7482" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <text class="m" x="1076" y="512" text-anchor="middle" font-size="17" letter-spacing=".14em" fill="#C6CCD4">SAY IT TWICE</text>
+        <g class="fade" data-s="1">
+          <rect x="1038" y="270" width="76" height="27" rx="13.5" fill="rgba(var(--ar),.12)" stroke="var(--a)" stroke-width="1.3"/>
+          <text class="m" x="1076" y="288" text-anchor="middle" font-size="12" letter-spacing=".2em" style="fill:var(--a)">MYTH</text>
+        </g>
+      </g>
+    </svg>
+  </section>
+
+  <!-- ============ 2 ============ -->
+  <section class="slide" data-ch="0">
+    <div class="head">
+      <div class="kick">The Shift</div>
+      <h1>Shorter instructions scored higher</h1>
+      <div class="sub">OpenAI&#8217;s own testing on their newest model</div>
+    </div>
+    <svg class="fig" viewBox="0 0 1280 720">
+      <!-- left panel -->
+      <rect class="plate" x="312" y="252" width="436" height="368" rx="16"/>
+      <text class="m" x="530" y="300" text-anchor="middle" font-size="12" letter-spacing=".22em" fill="#8B939E">SCORE</text>
+      <g class="glow">
+        <path class="tip" d="M375 402 L391 378 L407 402" style="stroke:var(--a)" stroke-width="2.4"/>
+        <text class="s" x="560" y="404" text-anchor="middle" font-size="76" style="fill:var(--a)">10&#8211;15%</text>
+      </g>
+      <g>
+        <rect x="440" y="472" width="66" height="86" rx="4" fill="#1A1F27" stroke="#333B47" stroke-width="1.2"/>
+        <rect x="536" y="452" width="66" height="106" rx="4" fill="rgba(var(--ar),.16)" stroke="var(--a)" stroke-width="1.4"/>
+        <line x1="404" y1="558" x2="656" y2="558" stroke="#333B47" stroke-width="1.2"/>
+        <text class="m" x="473" y="582" text-anchor="middle" font-size="11" letter-spacing=".16em" fill="#79818E">LONG</text>
+        <text class="m" x="569" y="582" text-anchor="middle" font-size="11" letter-spacing=".16em" style="fill:var(--a)">SHORT</text>
+      </g>
+      <!-- right panel -->
+      <rect class="plate" x="780" y="252" width="436" height="368" rx="16"/>
+      <text class="m" x="998" y="300" text-anchor="middle" font-size="12" letter-spacing=".22em" fill="#8B939E">COST</text>
+      <g class="glow">
+        <path class="tip" d="M883 378 L899 402 L915 378" style="stroke:var(--a)" stroke-width="2.4"/>
+        <text class="s" x="1030" y="404" text-anchor="middle" font-size="76" style="fill:var(--a)">50%+</text>
+      </g>
+      <g>
+        <rect x="908" y="452" width="66" height="106" rx="4" fill="#1A1F27" stroke="#333B47" stroke-width="1.2"/>
+        <rect x="1004" y="510" width="66" height="48" rx="4" fill="rgba(var(--ar),.16)" stroke="var(--a)" stroke-width="1.4"/>
+        <line x1="872" y1="558" x2="1124" y2="558" stroke="#333B47" stroke-width="1.2"/>
+        <text class="m" x="941" y="582" text-anchor="middle" font-size="11" letter-spacing=".16em" fill="#79818E">LONG</text>
+        <text class="m" x="1037" y="582" text-anchor="middle" font-size="11" letter-spacing=".16em" style="fill:var(--a)">SHORT</text>
+      </g>
+    </svg>
+  </section>
+
+  <!-- ============ 3 ============ -->
+  <section class="slide" data-ch="1">
+    <div class="head">
+      <div class="kick">What You Show</div>
+      <h1>Your best work became the ceiling</h1>
+    </div>
+    <svg class="fig" viewBox="0 0 1280 720">
+      <g class="dimAt" data-s="1" stroke-linecap="round">
+        <line x1="470" y1="435" x2="1180" y2="231.4" stroke="#39424F" stroke-width="1.4"/>
+        <line x1="470" y1="435" x2="1180" y2="266.7" stroke="#39424F" stroke-width="1.4"/>
+        <line x1="470" y1="435" x2="1180" y2="301.2" stroke="#39424F" stroke-width="1.4"/>
+        <line x1="470" y1="435" x2="1180" y2="335.2" stroke="#39424F" stroke-width="1.4"/>
+        <line x1="470" y1="435" x2="1180" y2="368.7" stroke="#39424F" stroke-width="1.4"/>
+        <line x1="470" y1="435" x2="1180" y2="501.3" stroke="#39424F" stroke-width="1.4"/>
+        <line x1="470" y1="435" x2="1180" y2="534.8" stroke="#39424F" stroke-width="1.4"/>
+        <line x1="470" y1="435" x2="1180" y2="568.8" stroke="#39424F" stroke-width="1.4"/>
+        <line x1="470" y1="435" x2="1180" y2="603.3" stroke="#39424F" stroke-width="1.4"/>
+        <line x1="470" y1="435" x2="1180" y2="638.6" stroke="#39424F" stroke-width="1.4"/>
+        <line x1="470" y1="435" x2="1180" y2="435" stroke="#39424F" stroke-width="1.4"/>
+        <text class="m" x="1180" y="212" text-anchor="end" font-size="12.5" letter-spacing=".18em" fill="#8B939E">EVERY ANSWER IT WOULD CONSIDER</text>
+      </g>
+      <!-- narrowed wedge -->
+      <g class="fade" data-s="1">
+        <path d="M470 435 L1180 401.9 L1180 468.1 Z" fill="rgba(var(--ar),.16)"/>
+        <line x1="470" y1="435" x2="1180" y2="401.9" stroke="var(--a)" stroke-width="1.6" stroke-linecap="round"/>
+        <line x1="470" y1="435" x2="1180" y2="468.1" stroke="var(--a)" stroke-width="1.6" stroke-linecap="round"/>
+        <line x1="470" y1="435" x2="1180" y2="435" stroke="var(--a)" stroke-width="1.4" stroke-linecap="round" opacity=".75"/>
+        <text class="m" x="1180" y="382" text-anchor="end" font-size="12.5" letter-spacing=".18em" style="fill:var(--a)">WHAT YOU SHOWED IT</text>
+      </g>
+      <!-- doc stack -->
+      <g>
+        <rect x="308" y="374" width="72" height="94" rx="6" fill="#13171E" stroke="#39424F" stroke-width="1.3"/>
+        <rect x="330" y="386" width="72" height="94" rx="6" fill="#13171E" stroke="#39424F" stroke-width="1.3"/>
+        <rect x="352" y="398" width="72" height="94" rx="6" fill="#13171E" stroke="#39424F" stroke-width="1.3"/>
+        <rect x="374" y="410" width="72" height="94" rx="6" fill="#1A1F27" stroke="#4E5867" stroke-width="1.3"/>
+        <line x1="390" y1="438" x2="430" y2="438" stroke="#626D7C" stroke-width="2" stroke-linecap="round"/>
+        <line x1="390" y1="456" x2="430" y2="456" stroke="#626D7C" stroke-width="2" stroke-linecap="round"/>
+        <line x1="390" y1="474" x2="414" y2="474" stroke="#626D7C" stroke-width="2" stroke-linecap="round"/>
+        <g class="fade" data-s="1">
+          <rect x="308" y="374" width="72" height="94" rx="6" fill="rgba(var(--ar),.07)" stroke="rgba(var(--ar),.75)" stroke-width="1.4"/>
+          <rect x="330" y="386" width="72" height="94" rx="6" fill="rgba(var(--ar),.07)" stroke="rgba(var(--ar),.75)" stroke-width="1.4"/>
+          <rect x="352" y="398" width="72" height="94" rx="6" fill="rgba(var(--ar),.07)" stroke="rgba(var(--ar),.75)" stroke-width="1.4"/>
+          <rect x="374" y="410" width="72" height="94" rx="6" fill="rgba(var(--ar),.09)" stroke="var(--a)" stroke-width="1.5"/>
+        </g>
+        <text class="m" x="308" y="538" font-size="12.5" letter-spacing=".18em" fill="#8B939E">YOUR FOUR BEST</text>
+      </g>
+      <circle cx="470" cy="435" r="5" fill="#C6CCD4"/>
+    </svg>
+  </section>
+
+  <!-- ============ 4 ============ -->
+  <section class="slide" data-ch="1">
+    <div class="head">
+      <div class="kick">What You Show</div>
+      <h1>Every file is doing one of two jobs</h1>
+    </div>
+    <svg class="fig" viewBox="0 0 1280 720">
+      <!-- source file -->
+      <path d="M330 372 H434 L466 404 V500 H330 Z" fill="#161A21" stroke="#3B4451" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M434 372 V404 H466" fill="none" stroke="#3B4451" stroke-width="1.4" stroke-linejoin="round"/>
+      <line x1="352" y1="432" x2="444" y2="432" stroke="#5B6675" stroke-width="2" stroke-linecap="round"/>
+      <line x1="352" y1="452" x2="444" y2="452" stroke="#5B6675" stroke-width="2" stroke-linecap="round"/>
+      <line x1="352" y1="472" x2="414" y2="472" stroke="#5B6675" stroke-width="2" stroke-linecap="round"/>
+      <text class="m" x="398" y="536" text-anchor="middle" font-size="12.5" letter-spacing=".18em" fill="#8B939E">A FILE IN YOUR PROJECT/SKILL</text>
+
+      <path class="conn" d="M466 420 C560 420 590 310 690 310"/>
+      <path class="tip" d="M680 304 L692 310 L680 316" stroke="#39424F"/>
+      <path class="conn-a" d="M466 462 C560 462 590 510 690 510"/>
+      <path class="tip" d="M680 504 L692 510 L680 516" style="stroke:var(--a)"/>
+
+      <!-- LOOK -->
+      <rect class="plate" x="700" y="240" width="480" height="140" rx="14"/>
+      <text class="s" x="736" y="325" font-size="42" fill="#C6CCD4">Look</text>
+      <text class="m" x="946" y="288" font-size="14" letter-spacing=".12em" fill="#9AA2AD">SECTION ORDER</text>
+      <text class="m" x="946" y="316" font-size="14" letter-spacing=".12em" fill="#9AA2AD">LENGTH &amp; LAYOUT</text>
+      <text class="m" x="946" y="344" font-size="14" letter-spacing=".12em" fill="#9AA2AD">YOUR VOICE</text>
+      <text class="m" x="738" y="356" font-size="12" letter-spacing=".2em" fill="#79818E">FINE</text>
+
+      <!-- ANSWER -->
+      <rect class="plate-a" x="700" y="440" width="480" height="140" rx="14"/>
+      <text class="s" x="736" y="525" font-size="42" style="fill:var(--a)">Answer</text>
+      <text class="m" x="946" y="488" font-size="14" letter-spacing=".12em" fill="#DCE0E7">THE APPROACH</text>
+      <text class="m" x="946" y="516" font-size="14" letter-spacing=".12em" fill="#DCE0E7">THE ANGLE</text>
+      <text class="m" x="946" y="544" font-size="14" letter-spacing=".12em" fill="#DCE0E7">THE OPTIONS</text>
+      <text class="m" x="738" y="556" font-size="12" letter-spacing=".2em" style="fill:var(--a)">THE CEILING</text>
+    </svg>
+  </section>
+
+  <!-- ============ 5 ============ -->
+  <section class="slide" data-ch="1">
+    <div class="head">
+      <div class="kick">What You Show</div>
+      <h1>Pull the standard out of the file</h1>
+      <div class="tag new">Writing something new</div>
+    </div>
+    <div class="pp" style="top:206px">
+      <div class="ph">Fresh chat &#183; attach your examples</div>
+      <div class="pb" style="font-size:18px">
+        <p>I&#8217;m attaching several examples of work I consider good. <span class="hl">Do not copy them.</span></p>
+        <p>Read them and <span class="hl">write out the standard they share</span>, in plain language, as a short list of things that must be true in any future piece of this kind.</p>
+        <p>Focus on what makes them good, not what they say or the approach they took. Leave out anything tied to a specific client, date, project, or example. Keep it under two hundred words.</p>
+        <p>Where the examples disagree with each other, <span class="hl">say so instead of picking one.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6 ============ -->
+  <section class="slide" data-ch="1">
+    <div class="head">
+      <div class="kick">What You Show</div>
+      <h1>When the format has to match</h1>
+      <div class="tag new">Writing something new</div>
+    </div>
+    <div class="pp" style="top:252px">
+      <div class="ph">Attach it to the project or skill as a template</div>
+      <div class="pb" style="font-size:19px">
+        <p>The attached file is my template. <span class="hl">Match its layout and formatting exactly</span> on everything you produce here &#8212; section order, headings, fonts, colors, logos, spacing.</p>
+        <p><span class="hl">Focus on the formatting only.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7 ============ -->
+  <section class="slide" data-ch="1">
+    <div class="head">
+      <div class="kick">What You Show</div>
+      <h1>Fix what you already built</h1>
+      <div class="tag fix">Fixing what you have</div>
+    </div>
+    <div class="pp" style="top:212px">
+      <div class="ph">Hand it the whole project or skill</div>
+      <div class="pb" style="font-size:18px">
+        <p>Here is a prompt/skill I use, along with the files attached to it.</p>
+        <p>For each file, tell me whether it&#8217;s there to shape <span class="hl">how the output looks</span> or to shape <span class="hl">what the output says</span>.</p>
+        <p>Rewrite the prompt so every file it points to is <span class="hl">used for layout and formatting only</span>, and fold the standard those files were teaching into the prompt itself, in plain language.</p>
+        <p><span class="hl">Show me what changed.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 8 ============ -->
+  <section class="slide" data-ch="2">
+    <div class="head">
+      <div class="kick">What You Tell</div>
+      <h1>They didn&#8217;t write a better rule</h1>
+    </div>
+    <svg class="fig" viewBox="0 0 1280 720">
+      <!-- old rule -->
+      <rect class="plate" x="312" y="256" width="418" height="304" rx="16"/>
+      <text class="m" x="344" y="302" font-size="11.5" letter-spacing=".22em" fill="#8B939E">THE OLD RULE</text>
+      <text x="344" y="372" font-size="23" font-weight="400" fill="#C6CCD4">Never write long</text>
+      <text x="344" y="404" font-size="23" font-weight="400" fill="#C6CCD4">explanations in the code.</text>
+      <text x="344" y="436" font-size="23" font-weight="400" fill="#C6CCD4">One short line, maximum.</text>
+      <g>
+        <rect x="344" y="486" width="24" height="18" rx="3.5" fill="none" stroke="#5B6675" stroke-width="1.6"/>
+        <path d="M350 486 V481 a6 6 0 0 1 12 0 V486" fill="none" stroke="#5B6675" stroke-width="1.6"/>
+        <text class="m" x="382" y="500" font-size="12" letter-spacing=".16em" fill="#79818E">FROZEN THE DAY YOU WROTE IT</text>
+      </g>
+
+      <path class="tip" d="M752 398 L768 410 L752 422" style="stroke:var(--a)"/>
+
+      <!-- pointer -->
+      <rect class="plate-a" x="798" y="256" width="418" height="304" rx="16"/>
+      <text class="m" x="830" y="302" font-size="11.5" letter-spacing=".22em" style="fill:var(--a)">THE POINTER</text>
+      <text x="830" y="372" font-size="23" font-weight="400" fill="#ECE9E3">Write code that reads</text>
+      <text x="830" y="404" font-size="23" font-weight="400" fill="#ECE9E3">like the code around it.</text>
+      <g>
+        <rect x="854" y="452" width="44" height="44" rx="7" fill="#1A1F27" stroke="#3B4451" stroke-width="1.3"/>
+        <rect x="920" y="452" width="44" height="44" rx="7" fill="#1A1F27" stroke="#3B4451" stroke-width="1.3"/>
+        <rect x="986" y="452" width="44" height="44" rx="7" fill="rgba(var(--ar),.14)" stroke="var(--a)" stroke-width="1.6"/>
+        <rect x="1052" y="452" width="44" height="44" rx="7" fill="#1A1F27" stroke="#3B4451" stroke-width="1.3"/>
+        <rect x="1118" y="452" width="44" height="44" rx="7" fill="#1A1F27" stroke="#3B4451" stroke-width="1.3"/>
+        <rect x="838" y="436" width="340" height="76" rx="14" fill="none" stroke="rgba(var(--ar),.5)" stroke-width="1.3" stroke-dasharray="6 6"/>
+        <text class="m" x="1008" y="540" text-anchor="middle" font-size="12" letter-spacing=".18em" fill="#9AA2AD">THE CODE AROUND IT</text>
+      </g>
+    </svg>
+  </section>
+
+  <!-- ============ 9 ============ -->
+  <section class="slide" data-ch="2">
+    <div class="head">
+      <div class="kick">What You Tell</div>
+      <h1>Freeze it, or point at it</h1>
+    </div>
+    <svg class="fig" viewBox="0 0 1280 720">
+      <!-- ROW 1 : steady -> write it into the prompt -->
+      <rect class="plate" x="312" y="210" width="904" height="160" rx="16"/>
+      <text class="s" x="344" y="296" font-size="31" fill="#DCE0E7">Steady</text>
+      <text class="m" x="344" y="322" font-size="11" letter-spacing=".18em" fill="#79818E">SAME EVERY TIME</text>
+
+      <text class="m" x="516" y="244" font-size="10.5" letter-spacing=".18em" fill="#79818E">YOUR EXAMPLES</text>
+      <rect x="516" y="258" width="52" height="70" rx="5" fill="#13171E" stroke="#39424F" stroke-width="1.2"/>
+      <rect x="526" y="268" width="52" height="70" rx="5" fill="#13171E" stroke="#39424F" stroke-width="1.2"/>
+      <rect x="536" y="278" width="52" height="70" rx="5" fill="#1A1F27" stroke="#4E5867" stroke-width="1.2"/>
+      <line x1="548" y1="300" x2="576" y2="300" stroke="#626D7C" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="548" y1="314" x2="576" y2="314" stroke="#626D7C" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="548" y1="328" x2="566" y2="328" stroke="#626D7C" stroke-width="1.8" stroke-linecap="round"/>
+
+      <text class="m" x="626" y="288" text-anchor="middle" font-size="10" letter-spacing=".1em" style="fill:var(--a)">WRITE IT</text>
+      <line x1="604" y1="303" x2="646" y2="303" style="stroke:var(--a)" stroke-width="1.8" stroke-linecap="round"/>
+      <path class="tip" d="M640 297 L652 303 L640 309" style="stroke:var(--a)"/>
+
+      <rect class="plate-a" x="664" y="258" width="486" height="90" rx="12"/>
+      <text class="m" x="684" y="288" font-size="10.5" letter-spacing=".18em" style="fill:var(--a)">IN YOUR PROMPT</text>
+      <text class="m" x="684" y="322" font-size="13" fill="#ECE9E3">lead with the recommendation, keep it under two pages</text>
+
+      <!-- ROW 2 : changes -> send it out to look -->
+      <rect class="plate" x="312" y="396" width="904" height="160" rx="16"/>
+      <text class="s" x="344" y="482" font-size="31" fill="#DCE0E7">Changes</text>
+      <text class="m" x="344" y="508" font-size="11" letter-spacing=".18em" fill="#79818E">EVERY REQUEST</text>
+
+      <rect class="plate-a" x="520" y="444" width="486" height="90" rx="12"/>
+      <text class="m" x="540" y="474" font-size="10.5" letter-spacing=".18em" style="fill:var(--a)">IN YOUR PROMPT</text>
+      <text class="m" x="540" y="508" font-size="13" fill="#ECE9E3">match the tone of the last three messages in this thread</text>
+
+      <text class="m" x="1038" y="474" text-anchor="middle" font-size="10" letter-spacing=".1em" style="fill:var(--a)">GO LOOK</text>
+      <line x1="1018" y1="489" x2="1058" y2="489" style="stroke:var(--a)" stroke-width="1.8" stroke-linecap="round"/>
+      <path class="tip" d="M1052 483 L1064 489 L1052 495" style="stroke:var(--a)"/>
+
+      <text class="m" x="1076" y="432" font-size="10.5" letter-spacing=".18em" fill="#79818E">THIS THREAD</text>
+      <rect x="1076" y="444" width="76" height="22" rx="6" fill="#13171E" stroke="#39424F" stroke-width="1.2"/>
+      <line x1="1090" y1="455" x2="1132" y2="455" stroke="#525C6A" stroke-width="1.6" stroke-linecap="round"/>
+      <rect x="1076" y="472" width="76" height="22" rx="6" fill="#13171E" stroke="#39424F" stroke-width="1.2"/>
+      <line x1="1090" y1="483" x2="1124" y2="483" stroke="#525C6A" stroke-width="1.6" stroke-linecap="round"/>
+      <rect x="1076" y="500" width="76" height="22" rx="6" fill="rgba(var(--ar),.14)" stroke="var(--a)" stroke-width="1.4"/>
+      <line x1="1090" y1="511" x2="1132" y2="511" style="stroke:var(--a)" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+    </svg>
+  </section>
+
+  <!-- ============ 10 ============ -->
+  <section class="slide" data-ch="2">
+    <div class="head">
+      <div class="kick">What You Tell</div>
+      <h1>Rewrite your rules as pointers</h1>
+      <div class="tag fix">Fixing what you have</div>
+    </div>
+    <div class="pp" style="top:198px">
+      <div class="ph">Hand it your project or skill instructions</div>
+      <div class="pb" style="font-size:17px">
+        <p>Here are my instructions for this project/skill. Find every line that states a hard rule about style, tone, length, or format, and rewrite it to point at something the AI can look at instead.</p>
+        <p>Write every pointer as a way of finding the example, <span class="hl">never a specific file, client, or date</span> &#8212; things like &#8216;the most recent report in this folder,&#8217; &#8216;the last three messages in this thread,&#8217; or &#8216;the file attached to this request.&#8217; If the spot is empty, it should say so instead of guessing.</p>
+        <p><span class="hl">Leave alone any rule that protects against a real cost:</span> money, legal exposure, or a promise I can&#8217;t take back. Show me the before and after.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 11 ============ -->
+  <section class="slide" data-ch="3">
+    <div class="head">
+      <div class="kick">How Often</div>
+      <h1>Four sets of rules arrive at once</h1>
+    </div>
+    <svg class="fig" viewBox="0 0 1280 720">
+      <rect class="plate" x="312" y="246" width="300" height="58" rx="11"/>
+      <text class="m" x="336" y="281" font-size="13.5" letter-spacing=".12em" fill="#C6CCD4">YOUR PREFERENCES</text>
+      <rect class="plate" x="312" y="316" width="300" height="58" rx="11"/>
+      <text class="m" x="336" y="351" font-size="13.5" letter-spacing=".12em" fill="#C6CCD4">PROJECT INSTRUCTIONS</text>
+      <rect class="plate" x="312" y="386" width="300" height="58" rx="11"/>
+      <text class="m" x="336" y="421" font-size="13.5" letter-spacing=".12em" fill="#C6CCD4">SKILLS</text>
+      <rect class="plate-a" x="312" y="456" width="300" height="58" rx="11"/>
+      <text class="m" x="336" y="491" font-size="13.5" letter-spacing=".12em" fill="#ECE9E3">CLAUDE&#8217;S MEMORY</text>
+
+      <path class="conn" d="M612 275 C654 275 660 400 694 400"/>
+      <path class="conn" d="M612 345 C654 345 660 400 694 400"/>
+      <path class="conn" d="M612 415 C654 415 660 400 694 400"/>
+      <path class="conn" d="M612 485 C654 485 660 400 694 400"/>
+      <circle cx="700" cy="400" r="6" fill="#C6CCD4"/>
+      <line x1="708" y1="400" x2="746" y2="400" stroke="#4B5563" stroke-width="1.6"/>
+      <path class="tip" d="M740 394 L752 400 L740 406" stroke="#4B5563"/>
+
+      <rect class="plate" x="760" y="250" width="456" height="300" rx="16"/>
+      <text class="m" x="792" y="296" font-size="11.5" letter-spacing=".22em" fill="#8B939E">ONE REQUEST</text>
+
+      <g class="fade" data-s="1">
+        <text class="m" x="792" y="372" font-size="15.5" fill="#ECE9E3">leave comments where they make sense</text>
+        <line x1="792" y1="418" x2="962" y2="418" stroke="rgba(var(--ar),.5)" stroke-width="1.2"/>
+        <circle cx="988" cy="418" r="17" fill="rgba(var(--ar),.10)" stroke="var(--a)" stroke-width="1.4"/>
+        <path d="M981 411 L995 425 M995 411 L981 425" stroke="var(--a)" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="1014" y1="418" x2="1184" y2="418" stroke="rgba(var(--ar),.5)" stroke-width="1.2"/>
+        <text class="m dimAt" data-s="2" x="792" y="478" font-size="15.5" fill="#ECE9E3">do not add comments</text>
+      </g>
+      <g class="fade" data-s="2">
+        <text class="m" x="1184" y="346" text-anchor="end" font-size="12" letter-spacing=".2em" style="fill:var(--a)">FOLLOWED</text>
+        <text class="m" x="1184" y="452" text-anchor="end" font-size="12" letter-spacing=".2em" fill="#6C737F">DROPPED &#8212; SILENTLY</text>
+      </g>
+    </svg>
+  </section>
+
+  <!-- ============ 12 ============ -->
+  <section class="slide" data-ch="3">
+    <div class="head">
+      <div class="kick">How Often</div>
+      <h1>Ask what it&#8217;s actually following</h1>
+      <div class="tag fix">Fixing what you have</div>
+    </div>
+    <div class="pp" style="top:240px">
+      <div class="ph">Paste at the start of your most important task</div>
+      <div class="pb" style="font-size:20px">
+        <p>Before you start, check every instruction you&#8217;re currently following for this task.</p>
+        <p><span class="hl">List only the ones that contradict each other</span>, and tell me which one you&#8217;d follow and which you&#8217;d drop.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 13 ============ -->
+  <section class="slide" data-ch="3" data-min="1">
+    <div class="head">
+      <div class="kick">How Often</div>
+      <h1>One rule, one home</h1>
+    </div>
+    <svg class="fig" viewBox="0 0 1280 720">
+      <rect class="plate-a" x="312" y="350" width="160" height="60" rx="12"/>
+      <text class="m" x="392" y="386" text-anchor="middle" font-size="14" letter-spacing=".18em" fill="#ECE9E3">A RULE</text>
+
+      <g class="spot" data-s="1">
+        <path class="conn-a" d="M472 372 C580 372 600 262 688 262"/>
+        <path class="tip" d="M680 256 L692 262 L680 268" style="stroke:var(--a)"/>
+        <rect class="plate-a" x="700" y="222" width="480" height="80" rx="13"/>
+        <text class="m" x="732" y="254" font-size="11.5" letter-spacing=".2em" style="fill:var(--a)">ONE KIND OF WORK</text>
+        <text x="732" y="284" font-size="20" fill="#ECE9E3">Project instructions &#183; CLAUDE.md</text>
+      </g>
+
+      <g class="spot" data-s="2">
+        <path class="conn-a" d="M472 380 C580 380 600 382 688 382"/>
+        <path class="tip" d="M680 376 L692 382 L680 388" style="stroke:var(--a)"/>
+        <rect class="plate-a" x="700" y="342" width="480" height="80" rx="13"/>
+        <text class="m" x="732" y="374" font-size="11.5" letter-spacing=".2em" style="fill:var(--a)">MANY PROJECTS</text>
+        <text x="732" y="404" font-size="20" fill="#ECE9E3">A skill, scoped to the folder</text>
+      </g>
+
+      <g class="spot" data-s="3">
+        <path class="conn-a" d="M472 388 C580 388 600 502 688 502"/>
+        <path class="tip" d="M680 496 L692 502 L680 508" style="stroke:var(--a)"/>
+        <rect class="plate-a" x="700" y="462" width="480" height="80" rx="13"/>
+        <text class="m" x="732" y="494" font-size="11.5" letter-spacing=".2em" style="fill:var(--a)">ONLY TODAY</text>
+        <text x="732" y="524" font-size="20" fill="#ECE9E3">The prompt &#8212; it leaves with the chat</text>
+      </g>
+    </svg>
+  </section>
+
+  <!-- ============ 14 ============ -->
+  <section class="slide" data-ch="4">
+    <div class="head">
+      <div class="kick">The Thread</div>
+      <h1>What can I finally delete?</h1>
+    </div>
+    <svg class="fig" viewBox="0 0 1280 720">
+      <g class="peel" data-s="4">
+        <path d="M448 216 L438 216 L438 446 L448 446" fill="none" stroke="#39424F" stroke-width="1.4" stroke-linejoin="round"/>
+        <text class="m" x="312" y="336" font-size="12.5" letter-spacing=".16em" fill="#8B939E">SUPERVISION</text>
+      </g>
+      <g class="peel" data-s="2">
+        <rect class="plate" x="484" y="212" width="560" height="70" rx="12"/>
+        <g class="flash glow" data-s="1">
+          <rect x="484" y="212" width="560" height="70" rx="12" fill="rgba(var(--ar),.09)" stroke="var(--a)" stroke-width="1.6"/>
+        </g>
+        <text class="m" x="764" y="254" text-anchor="middle" font-size="16" letter-spacing=".18em" fill="#C6CCD4">EXAMPLES</text>
+      </g>
+      <g class="peel" data-s="3">
+        <rect class="plate" x="484" y="296" width="560" height="70" rx="12"/>
+        <g class="flash glow" data-s="2">
+          <rect x="484" y="296" width="560" height="70" rx="12" fill="rgba(var(--ar),.09)" stroke="var(--a)" stroke-width="1.6"/>
+        </g>
+        <text class="m" x="764" y="338" text-anchor="middle" font-size="16" letter-spacing=".18em" fill="#C6CCD4">RULES</text>
+      </g>
+      <g class="peel" data-s="4">
+        <rect class="plate" x="484" y="380" width="560" height="70" rx="12"/>
+        <g class="flash glow" data-s="3">
+          <rect x="484" y="380" width="560" height="70" rx="12" fill="rgba(var(--ar),.09)" stroke="var(--a)" stroke-width="1.6"/>
+        </g>
+        <text class="m" x="764" y="422" text-anchor="middle" font-size="16" letter-spacing=".18em" fill="#C6CCD4">REPEATS</text>
+      </g>
+      <g class="rise" data-s="4">
+        <rect class="plate" x="484" y="480" width="560" height="104" rx="14"/>
+        <g class="fade glow" data-s="4">
+          <rect x="484" y="480" width="560" height="104" rx="14" fill="rgba(var(--ar),.06)" stroke="var(--a)" stroke-width="1.7"/>
+        </g>
+        <text class="s" x="764" y="546" text-anchor="middle" font-size="34" fill="#ECE9E3">what you actually asked for</text>
+      </g>
+    </svg>
+  </section>
+
+</div>
+
+<script>
+const CH=[
+ {t:'The Shift',     a:'#D9A441', ar:'217,164,65'},
+ {t:'What You Show', a:'#EE7B5F', ar:'238,123,95'},
+ {t:'What You Tell', a:'#63C7C0', ar:'99,199,192'},
+ {t:'How Often',     a:'#9FA8F5', ar:'159,168,245'},
+ {t:'The Thread',    a:'#E7E2D6', ar:'231,226,214'}
+];
+const stage=document.getElementById('stage');
+const slides=[...document.querySelectorAll('.slide')];
+const nav=document.getElementById('nav');
+const counter=document.getElementById('counter');
+const railfill=document.getElementById('railfill');
+let idx=0, step=0;
+
+// build nav
+CH.forEach((c,i)=>{
+  const d=document.createElement('div');
+  d.className='navi'; d.dataset.ch=i;
+  d.innerHTML='<i class="dia"></i><span>'+c.t+'</span>';
+  d.addEventListener('click',()=>{
+    const first=slides.findIndex(s=>+s.dataset.ch===i);
+    if(first>=0){idx=first;step=minStep(slides[idx]);render();}
+  });
+  nav.appendChild(d);
+});
+const navItems=[...nav.children];
+
+function maxStep(el){
+  const a=[...el.querySelectorAll('[data-s]')].map(e=>+e.dataset.s);
+  return a.length?Math.max(...a):0;
+}
+function minStep(el){return +(el.dataset.min||0);}
+
+function render(){
+  const s=slides[idx], ch=+s.dataset.ch;
+  const root=document.documentElement;
+  root.style.setProperty('--a',CH[ch].a);
+  root.style.setProperty('--ar',CH[ch].ar);
+
+  slides.forEach((el,i)=>el.classList.toggle('on',i===idx));
+
+  s.querySelectorAll('.fade').forEach(f=>f.classList.toggle('show',+f.dataset.s<=step));
+  s.querySelectorAll('.peel').forEach(f=>f.classList.toggle('gone',+f.dataset.s<=step));
+  s.querySelectorAll('.dimAt').forEach(f=>f.classList.toggle('dim',+f.dataset.s<=step));
+  s.querySelectorAll('.rise').forEach(f=>f.classList.toggle('up',+f.dataset.s<=step));
+  s.querySelectorAll('.spot').forEach(f=>f.classList.toggle('lit',+f.dataset.s===step));
+  s.querySelectorAll('.flash').forEach(f=>f.classList.toggle('on',+f.dataset.s===step));
+
+  navItems.forEach((n,i)=>{
+    n.classList.toggle('act',i===ch);
+    n.classList.toggle('done',i<ch);
+  });
+
+  counter.innerHTML='<b>'+(idx+1)+'</b> / '+slides.length;
+  railfill.style.height=(((idx+1)/slides.length)*100)+'%';
+}
+
+function next(){
+  const m=maxStep(slides[idx]);
+  if(step<m){step++;render();return;}
+  if(idx<slides.length-1){idx++;step=minStep(slides[idx]);render();}
+}
+function prev(){
+  if(step>minStep(slides[idx])){step--;render();return;}
+  if(idx>0){idx--;step=maxStep(slides[idx]);render();}
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();next();}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prev();}
+  else if(e.key==='Home'){idx=0;step=minStep(slides[0]);render();}
+  else if(e.key==='End'){idx=slides.length-1;step=maxStep(slides[idx]);render();}
+  else if(e.key==='f'||e.key==='F'){
+    if(!document.fullscreenElement)document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  }
+});
+
+function fit(){
+  const s=Math.min(window.innerWidth/1280, window.innerHeight/720);
+  stage.style.transform='scale('+s+')';
+}
+window.addEventListener('resize',fit);
+fit();
+step=minStep(slides[0]);
+render();
+</script>
+</body>
+</html>
